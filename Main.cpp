@@ -13987,6 +13987,75 @@ void __fastcall TFMain_11011981::miExportAllClick(TObject *Sender)
         }
     }
 
+    //Data section dump
+    {
+        String outFile = outDir + baseName + ".data.txt";
+        FILE *fData = fopen(outFile.c_str(), "wt+");
+        if (fData)
+        {
+            fprintf(fData, "; Data section dump\n");
+            fprintf(fData, "; Format: ADDRESS  HEX_BYTES  ASCII\n\n");
+
+            // Dump .data section
+            for (int i = 0; i < DataSize; i++)
+            {
+                int adr = DataBase + i;
+                if (i % 16 == 0)
+                {
+                    // Print ASCII of previous line
+                    if (i > 0)
+                    {
+                        fprintf(fData, "  ");
+                        for (int j = i - 16; j < i; j++)
+                        {
+                            BYTE b = Data[j];
+                            fprintf(fData, "%c", (b >= 0x20 && b < 0x7F) ? b : '.');
+                        }
+                    }
+                    fprintf(fData, "\n%08X  ", adr);
+                }
+                fprintf(fData, "%02X ", Data[i]);
+            }
+            // Print remaining ASCII
+            int remaining = DataSize % 16;
+            if (remaining > 0)
+            {
+                for (int j = 0; j < 16 - remaining; j++) fprintf(fData, "   ");
+                fprintf(fData, "  ");
+                for (int j = DataSize - remaining; j < DataSize; j++)
+                {
+                    BYTE b = Data[j];
+                    fprintf(fData, "%c", (b >= 0x20 && b < 0x7F) ? b : '.');
+                }
+            }
+            fprintf(fData, "\n");
+
+            // Also dump strings found in data
+            fprintf(fData, "\n\n; Strings in data section\n\n");
+            for (int i = 0; i < DataSize; i++)
+            {
+                // Look for ASCII strings >= 4 chars
+                int start = i;
+                int len = 0;
+                while (i < DataSize && Data[i] >= 0x20 && Data[i] < 0x7F)
+                {
+                    len++;
+                    i++;
+                }
+                if (len >= 4)
+                {
+                    fprintf(fData, "%08X: \"", DataBase + start);
+                    for (int j = 0; j < len; j++)
+                        fprintf(fData, "%c", Data[start + j]);
+                    fprintf(fData, "\"\n");
+                }
+            }
+
+            fclose(fData);
+            exported++;
+        }
+    }
+
     String msg = "Exported " + String(exported) + " files to:\n" + outDir;
     MessageBox(Handle, msg.c_str(), "Export All", MB_OK | MB_ICONINFORMATION);
 }
