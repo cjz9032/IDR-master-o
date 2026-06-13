@@ -13987,66 +13987,58 @@ void __fastcall TFMain_11011981::miExportAllClick(TObject *Sender)
         }
     }
 
-    //Data section dump
+    //Data section dump - dump all non-code sections
     {
         String outFile = outDir + baseName + ".data.txt";
         FILE *fData = fopen(outFile.c_str(), "wt+");
         if (fData)
         {
-            fprintf(fData, "; Data section dump\n");
-            fprintf(fData, "; Format: ADDRESS  HEX_BYTES  ASCII\n\n");
+            fprintf(fData, "; Data dump\n");
+            fprintf(fData, "; ImageBase: %08X, TotalSize: %08X\n", ImageBase, TotalSize);
+            fprintf(fData, "; CodeStart: %08X, CodeSize: %08X\n", CodeBase, CodeSize);
+            fprintf(fData, "; DataBase: %08X, DataSize: %08X\n\n", DataBase, DataSize);
 
-            // Dump .data section
-            for (int i = 0; i < DataSize; i++)
+            // Dump data section if available
+            if (Data && DataSize > 0)
             {
-                int adr = DataBase + i;
-                if (i % 16 == 0)
+                fprintf(fData, "; .data section (DataBase=%08X, Size=%08X)\n\n", DataBase, DataSize);
+                for (DWORD i = 0; i < DataSize; i++)
                 {
-                    // Print ASCII of previous line
-                    if (i > 0)
+                    int adr = DataBase + i;
+                    if (i % 16 == 0)
                     {
-                        fprintf(fData, "  ");
-                        for (int j = i - 16; j < i; j++)
+                        if (i > 0)
                         {
-                            BYTE b = Data[j];
-                            fprintf(fData, "%c", (b >= 0x20 && b < 0x7F) ? b : '.');
+                            fprintf(fData, "  ");
+                            for (DWORD j = i - 16; j < i; j++)
+                            {
+                                BYTE b = Data[j];
+                                fprintf(fData, "%c", (b >= 0x20 && b < 0x7F) ? b : '.');
+                            }
                         }
+                        fprintf(fData, "\n%08X  ", adr);
                     }
-                    fprintf(fData, "\n%08X  ", adr);
+                    fprintf(fData, "%02X ", Data[i]);
                 }
-                fprintf(fData, "%02X ", Data[i]);
+                fprintf(fData, "\n");
             }
-            // Print remaining ASCII
-            int remaining = DataSize % 16;
-            if (remaining > 0)
-            {
-                for (int j = 0; j < 16 - remaining; j++) fprintf(fData, "   ");
-                fprintf(fData, "  ");
-                for (int j = DataSize - remaining; j < DataSize; j++)
-                {
-                    BYTE b = Data[j];
-                    fprintf(fData, "%c", (b >= 0x20 && b < 0x7F) ? b : '.');
-                }
-            }
-            fprintf(fData, "\n");
 
-            // Also dump strings found in data
-            fprintf(fData, "\n\n; Strings in data section\n\n");
-            for (int i = 0; i < DataSize; i++)
+            // Dump all strings found in entire image
+            fprintf(fData, "\n\n; All strings in image (len >= 4)\n\n");
+            for (DWORD i = 0; i < TotalSize; i++)
             {
-                // Look for ASCII strings >= 4 chars
-                int start = i;
+                DWORD start = i;
                 int len = 0;
-                while (i < DataSize && Data[i] >= 0x20 && Data[i] < 0x7F)
+                while (i < TotalSize && Image[i] >= 0x20 && Image[i] < 0x7F)
                 {
                     len++;
                     i++;
                 }
                 if (len >= 4)
                 {
-                    fprintf(fData, "%08X: \"", DataBase + start);
+                    fprintf(fData, "%08X: \"", ImageBase + start);
                     for (int j = 0; j < len; j++)
-                        fprintf(fData, "%c", Data[start + j]);
+                        fprintf(fData, "%c", Image[start + j]);
                     fprintf(fData, "\"\n");
                 }
             }
