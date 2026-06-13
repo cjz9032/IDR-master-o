@@ -897,7 +897,7 @@ object FMain_11011981: TFMain_11011981
         OnClick = miIDCGeneratorClick
       end
       object miExportAll: TMenuItem
-        Caption = 'Export &All (MAP+Proto+Classes+ASM)'
+        Caption = 'Export &All (MAP+Proto+Classes+ASM+Strings)'
         OnClick = miExportAllClick
       end
       object miHiewGenerator: TMenuItem

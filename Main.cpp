@@ -14048,6 +14048,26 @@ void __fastcall TFMain_11011981::miExportAllClick(TObject *Sender)
         }
     }
 
+    //Resource Strings
+    {
+        String outFile = outDir + baseName + ".strings.txt";
+        FILE *fStr = fopen(outFile.c_str(), "wt+");
+        if (fStr)
+        {
+            for (int n = 0; n < TotalSize; n++)
+            {
+                PInfoRec recN = GetInfoRec(Pos2Adr(n));
+                if (!recN) continue;
+                if (recN->kind == ikResString && recN->rsInfo)
+                {
+                    fprintf(fStr, "%08lX  %s\n", Pos2Adr(n), recN->rsInfo->value.c_str());
+                }
+            }
+            fclose(fStr);
+            exported++;
+        }
+    }
+
     String msg = "Exported " + String(exported) + " files to:\n" + outDir;
     MessageBox(Handle, msg.c_str(), "Export All", MB_OK | MB_ICONINFORMATION);
 }
